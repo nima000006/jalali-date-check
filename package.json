@@ -1,0 +1,8 @@
+{
+  "name":"jalali-date-check",
+  "version":"0.1.0",
+  "private":true,
+  "type":"module",
+  "engines":{"node":">=22.18"},
+  "scripts":{"test":"node --test","build":"node build.mjs","check":"node src/cli.ts"}
+}

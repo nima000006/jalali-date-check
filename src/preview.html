@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Jalali Date Check | بررسی تاریخ شمسی</title>
+<style>
+:root{color-scheme:light;--ink:#172a27;--muted:#506263;--border:#ccd8d4;--accent:#0f654e;--background:#eef4f1;--panel:#fff}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--background);font:16px/1.75 Tahoma,Arial,sans-serif}
+main{width:min(980px,calc(100% - 32px));margin:28px auto 44px}header{background:#123d32;color:#fff;padding:clamp(20px,5vw,41px);border-radius:24px;margin-bottom:16px}
+.kicker{color:#bce9d5;font:700 13px Tahoma;letter-spacing:1px}h1{font-size:clamp(27px,5vw,43px);line-height:1.35;margin:10px 0}
+p{margin:0 0 12px}.muted{color:var(--muted);font-size:14px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.card{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:20px;min-width:0}h2{font-size:20px;margin:0 0 8px}label{display:block;font-weight:700;margin:11px 0 4px}input,select,button{font:inherit;border:1px solid #9cadab;border-radius:9px;padding:8px 11px;background:white;color:var(--ink);max-width:100%}input,select{width:100%}button{cursor:pointer}button[type=submit]{margin-top:16px;background:var(--accent);color:white;border-color:var(--accent);font-weight:bold;width:100%}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ba6309;outline-offset:3px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.tags button{font-size:13px;border-color:#94baab;background:#f1faf5}
+.result{font-weight:bold;padding:10px 13px;border-radius:10px;margin-bottom:12px;background:#edf3f1}.pass{background:#e2f5e9;color:#12503b}.drift,.invalid{background:#ffede7;color:#902c22}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{border-bottom:1px solid var(--border);padding:10px 2px;text-align:right}td{text-align:left}code{font:14px ui-monospace,monospace;overflow-wrap:anywhere}footer{margin-top:16px}.hidden,[hidden]{display:none!important}.zone{margin-top:11px}
+@media(max-width:700px){.grid{grid-template-columns:1fr}main{margin-top:13px}.card{padding:16px}}
+</style>
+</head>
+<body><main>
+<header><div class="kicker" dir="ltr">JALALI DATE CHECK / 0.1</div><h1>تاریخ رو ذخیره کن، نه ساعت رو</h1><p>ببین تاریخی که در فرم انتخاب شده، از API و نمایش دوباره بدون تغییر برمی‌گردد یا نه.</p></header>
+<div class="grid">
+<section class="card" aria-labelledby="input-title"><h2 id="input-title">۱. سناریوی تست</h2>
+<p class="muted">نمونه‌ها: مرز نوروز و اسفند عادی یا کبیسه.</p>
+<div class="tags"><button type="button" data-date="۱۴۰۳/۱۲/۳۰" data-mode="date">۳۰ اسفند کبیسه</button>
+<button type="button" data-date="۱۴۰۴/۰۱/۰۱" data-mode="timestamp">لغزش یک‌روزه</button>
+<button type="button" data-date="۱۴۰۴/۱۲/۳۰" data-mode="date">۳۰ اسفند نامعتبر</button></div>
+<form id="check">
+<label for="jalali">تاریخ انتخاب‌شده (شمسی)</label><input id="jalali" dir="ltr" value="۱۴۰۳/۱۲/۳۰" maxlength="24" autocomplete="off" required>
+<label for="mode">روش بررسی</label><select id="mode">
+<option value="date">نمونهٔ سالم: ذخیره و نمایش تاریخ بدون ساعت</option>
+<option value="timestamp">نمونهٔ معیوب: نمایش نیمه‌شب UTC در منطقهٔ دیگر</option>
+<option value="manual">مقایسه با پاسخ واقعی API (ورود دستی)</option>
+</select>
+<div id="zonePanel" class="zone" hidden><label for="zone">منطقهٔ زمانی نمایش</label>
+<select id="zone" dir="ltr"><option>America/Los_Angeles</option><option>Asia/Tehran</option><option>UTC</option></select></div>
+<div id="manualPanel" hidden><label for="api">تاریخ میلادی API (YYYY-MM-DD)</label>
+<input id="api" dir="ltr" maxlength="40" placeholder="2025-03-20">
+<label for="displayed">تاریخ شمسی نمایش داده‌شده (اختیاری)</label>
+<input id="displayed" dir="ltr" maxlength="24" placeholder="۱۴۰۳/۱۲/۳۰"></div>
+<button type="submit">بررسی رفت‌وبرگشت تاریخ</button>
+</form>
+</section>
+<section class="card" aria-labelledby="result-title"><h2 id="result-title">۲. نتیجه</h2>
+<p class="result" id="status" role="status" aria-live="polite"></p>
+<table aria-label="مقایسهٔ تاریخ فرم و API"><tbody>
+<tr><th scope="row">میلادی مورد انتظار</th><td><code id="expected" dir="ltr"></code></td></tr>
+<tr><th scope="row">میلادیِ ارسال یا نمایش</th><td><code id="observed" dir="ltr"></code></td></tr>
+<tr><th scope="row">شمسیِ برگشتی</th><td><code id="back" dir="ltr"></code></td></tr>
+<tr><th scope="row">اختلاف API (روز)</th><td><code id="delta" dir="ltr"></code></td></tr>
+</tbody></table>
+<p id="detail" class="muted" style="margin-top:12px"></p></section>
+</div>
+<footer class="muted">پیش‌نمایش تعاملی آفلاین · تقویم رسمی ۱۴۰۳ تا ۱۴۰۵ · سناریوها ساختگی‌اند و به هیچ API وصل نیستند.</footer>
+</main><script>/* CORE_AND_UI */</script></body></html>
